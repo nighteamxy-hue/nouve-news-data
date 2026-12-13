@@ -18,6 +18,16 @@
     "builtin": true
   },
   {
+    "id": "cn-cls-telegraph",
+    "name": "财联社电报",
+    "region": "cn",
+    "category": "stock",
+    "url": "https://www.cls.cn/telegraph",
+    "enabled": true,
+    "builtin": true,
+    "note": "每周日晚的下周资本市场大事提醒在这里发"
+  },
+  {
     "id": "cn-ithome",
     "name": "IT之家",
     "region": "cn",
@@ -81,29 +91,11 @@
     "builtin": true
   },
   {
-    "id": "kr-irobot",
-    "name": "로봇신문",
-    "region": "kr",
-    "category": "robot",
-    "url": "https://www.irobotnews.com/rss/allArticle.xml",
-    "enabled": true,
-    "builtin": true
-  },
-  {
     "id": "us-techcrunch",
     "name": "TechCrunch",
     "region": "us",
     "category": "tech",
     "url": "https://techcrunch.com/feed/",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "us-robotreport",
-    "name": "The Robot Report",
-    "region": "us",
-    "category": "robot",
-    "url": "https://www.therobotreport.com/feed/",
     "enabled": true,
     "builtin": true
   },
@@ -158,42 +150,6 @@
     "region": "us",
     "category": "tech",
     "url": "https://www.roadtovr.com/feed/",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "cn-panews",
-    "name": "PANews",
-    "region": "cn",
-    "category": "crypto",
-    "url": "https://www.panewslab.com/zh/index.html",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "kr-blockmedia",
-    "name": "블록미디어",
-    "region": "kr",
-    "category": "crypto",
-    "url": "https://www.blockmedia.co.kr/feed",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "us-coindesk",
-    "name": "CoinDesk",
-    "region": "us",
-    "category": "crypto",
-    "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "us-theblock",
-    "name": "The Block",
-    "region": "us",
-    "category": "crypto",
-    "url": "https://www.theblock.co/rss.xml",
     "enabled": true,
     "builtin": true
   },
@@ -261,15 +217,6 @@
     "builtin": true
   },
   {
-    "id": "cn-ofweek-robot",
-    "name": "OFweek 机器人",
-    "url": "https://robot.ofweek.com/",
-    "region": "cn",
-    "category": "robot",
-    "enabled": true,
-    "builtin": true
-  },
-  {
     "id": "cn-people-travel",
     "name": "人民网 旅游",
     "url": "http://travel.people.com.cn/",
@@ -286,5 +233,81 @@
     "category": "travel",
     "enabled": true,
     "builtin": true
+  },
+  {
+    "id": "us-cnbc-markets",
+    "name": "CNBC 美股",
+    "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+    "region": "us",
+    "category": "stock",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "us-yahoo-finance",
+    "name": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/news/rssindex",
+    "region": "us",
+    "category": "stock",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "cn-eastmoney-us",
+    "name": "东方财富 美股",
+    "url": "https://stock.eastmoney.com/a/cmgyw.html",
+    "region": "cn",
+    "category": "stock",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "kr-mk-stock",
+    "name": "매일경제 증권",
+    "url": "https://www.mk.co.kr/rss/50200011/",
+    "region": "kr",
+    "category": "stock",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "cn-chinanews-society",
+    "name": "中国新闻网 社会",
+    "url": "https://www.chinanews.com.cn/rss/society.xml",
+    "region": "cn",
+    "category": "society",
+    "enabled": false,
+    "builtin": true,
+    "note": "社会类目在服务器程序更新后启用"
+  },
+  {
+    "id": "kr-yna-society",
+    "name": "연합뉴스 社会",
+    "url": "https://www.yna.co.kr/rss/society.xml",
+    "region": "kr",
+    "category": "society",
+    "enabled": false,
+    "builtin": true,
+    "note": "社会类目在服务器程序更新后启用"
+  },
+  {
+    "id": "th-bangkokpost",
+    "name": "Bangkok Post 泰国",
+    "url": "https://www.bangkokpost.com/rss/data/thailand.xml",
+    "region": "th",
+    "category": "society",
+    "enabled": false,
+    "builtin": true,
+    "note": "社会类目在服务器程序更新后启用"
+  },
+  {
+    "id": "th-khaosod",
+    "name": "Khaosod English 泰国",
+    "url": "https://www.khaosodenglish.com/feed/",
+    "region": "th",
+    "category": "society",
+    "enabled": false,
+    "builtin": true,
+    "note": "社会类目在服务器程序更新后启用"
   }
 ]
