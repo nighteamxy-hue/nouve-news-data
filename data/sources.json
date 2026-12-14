@@ -216,15 +216,6 @@
     "builtin": true
   },
   {
-    "id": "cn-eastmoney-us",
-    "name": "东方财富 美股",
-    "url": "https://finance.eastmoney.com/a/cmgyw.html",
-    "region": "cn",
-    "category": "stock",
-    "enabled": true,
-    "builtin": true
-  },
-  {
     "id": "kr-mk-stock",
     "name": "매일경제 증권",
     "url": "https://www.mk.co.kr/rss/50200011/",
