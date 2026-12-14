@@ -517,7 +517,7 @@ const FOCUS = [
 ];
 function focusOf(n){
   if (n.focus && n.focus.length) return n.focus;
-  const hay = [n.title, n.summary, n.detail].join(" ");
+  const hay = [n.title, n.summary].join(" ");   // the subject, not a passing mention in the body
   return FOCUS.filter(f => f.re.test(hay)).map(f => f.id);
 }
 let watchSub = lsGet("nr.watchSub") || "all";

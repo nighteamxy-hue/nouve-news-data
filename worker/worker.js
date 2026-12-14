@@ -604,12 +604,13 @@ async function pipelineTick(env, force) {
       if (older) { const i = news.indexOf(older); if (i >= 0) news.splice(i, 1); log.push("后续更新替换：" + older.title); }
       else if (isDuplicate(r, news)) { dup++; continue; }
       const cat = CAT_NAMES[r.category] ? r.category : (CAT_NAMES[q.cat] ? q.cat : "tech");
-      const focus = focusIds([r.title, r.summary, r.detail, q.title].join(" "));
+      // only when the company is the subject (title or summary), not a passing mention in the body
+      const focus = focusIds([r.title, r.summary, q.title].join(" "));
       news.push({ id: q.id, ...(r.kind === "agenda" ? { kind: "agenda" } : {}), ...(focus.length ? { focus } : {}), title: r.title, summary: r.summary, detail: r.detail || "", category: cat, region: q.region, sourceId: q.sourceId, sourceName: q.sourceName, url: q.link,
         publishedAt: new Date(published || now).toISOString(), fetchedAt: new Date(now).toISOString() });
       known.add(q.id); made++;
       if (r.kind !== "agenda" && !focus.length) { state.srcMade[q.sourceId] = (state.srcMade[q.sourceId] || 0) + 1; state.catMade[cat] = (state.catMade[cat] || 0) + 1; }
-      else log.push("日程提醒：" + r.title);
+      else log.push((r.kind === "agenda" ? "日程提醒：" : "关注：") + r.title);
     } catch (e) { log.push(`${q.sourceName}：总结失败 ${String(e.message || e).slice(0, 60)}`); }
   }
 
