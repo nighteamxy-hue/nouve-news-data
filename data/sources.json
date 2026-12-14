@@ -18,16 +18,6 @@
     "builtin": true
   },
   {
-    "id": "cn-cls-telegraph",
-    "name": "财联社电报",
-    "region": "cn",
-    "category": "stock",
-    "url": "https://www.cls.cn/telegraph",
-    "enabled": true,
-    "builtin": true,
-    "note": "每周日晚的下周资本市场大事提醒在这里发"
-  },
-  {
     "id": "cn-ithome",
     "name": "IT之家",
     "region": "cn",
@@ -199,29 +189,11 @@
     "builtin": true
   },
   {
-    "id": "cn-huxiu",
-    "name": "虎嗅",
-    "url": "https://www.huxiu.com/rss/0.xml",
-    "region": "cn",
-    "category": "tech",
-    "enabled": true,
-    "builtin": true
-  },
-  {
     "id": "us-verge",
     "name": "The Verge",
     "url": "https://www.theverge.com/rss/index.xml",
     "region": "us",
     "category": "tech",
-    "enabled": true,
-    "builtin": true
-  },
-  {
-    "id": "cn-people-travel",
-    "name": "人民网 旅游",
-    "url": "http://travel.people.com.cn/",
-    "region": "cn",
-    "category": "travel",
     "enabled": true,
     "builtin": true
   },
@@ -244,18 +216,9 @@
     "builtin": true
   },
   {
-    "id": "us-yahoo-finance",
-    "name": "Yahoo Finance",
-    "url": "https://finance.yahoo.com/news/rssindex",
-    "region": "us",
-    "category": "stock",
-    "enabled": true,
-    "builtin": true
-  },
-  {
     "id": "cn-eastmoney-us",
     "name": "东方财富 美股",
-    "url": "https://stock.eastmoney.com/a/cmgyw.html",
+    "url": "https://finance.eastmoney.com/a/cmgyw.html",
     "region": "cn",
     "category": "stock",
     "enabled": true,
