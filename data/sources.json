@@ -276,9 +276,8 @@
     "url": "https://www.chinanews.com.cn/rss/society.xml",
     "region": "cn",
     "category": "society",
-    "enabled": false,
-    "builtin": true,
-    "note": "社会类目在服务器程序更新后启用"
+    "enabled": true,
+    "builtin": true
   },
   {
     "id": "kr-yna-society",
@@ -286,9 +285,8 @@
     "url": "https://www.yna.co.kr/rss/society.xml",
     "region": "kr",
     "category": "society",
-    "enabled": false,
-    "builtin": true,
-    "note": "社会类目在服务器程序更新后启用"
+    "enabled": true,
+    "builtin": true
   },
   {
     "id": "th-bangkokpost",
@@ -296,9 +294,8 @@
     "url": "https://www.bangkokpost.com/rss/data/thailand.xml",
     "region": "th",
     "category": "society",
-    "enabled": false,
-    "builtin": true,
-    "note": "社会类目在服务器程序更新后启用"
+    "enabled": true,
+    "builtin": true
   },
   {
     "id": "th-khaosod",
@@ -306,8 +303,7 @@
     "url": "https://www.khaosodenglish.com/feed/",
     "region": "th",
     "category": "society",
-    "enabled": false,
-    "builtin": true,
-    "note": "社会类目在服务器程序更新后启用"
+    "enabled": true,
+    "builtin": true
   }
 ]
