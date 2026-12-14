@@ -465,7 +465,7 @@ const AI_MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash",
 const cheapModel = m => /gemma-4|glm-4/.test(m || "");
 // dayCap is an AI budget in "Qwen calls" (~25 neurons each; free tier is 10k neurons/day).
 // A call that fell back to Llama 70B costs about 6 Qwen calls. srcCap/catCap keep one topic from flooding the list.
-const PER_TICK = { feeds: 4, items: 6, feedEvery: 2.5 * 3600e3, dayCap: 360, srcCap: 12, catCap: {} };
+const PER_TICK = { feeds: 5, items: 6, feedEvery: 2.5 * 3600e3, dayCap: 360, srcCap: 12, catCap: {} };
 const SRC_CAP_STOCK = 20;   // stock sources may give more a day: the user follows the markets most
 // Week-ahead calendars ("下周资本市场大事提醒", "본주 증시 일정", "week ahead"): the user wants every one.
 // They jump the queue, skip the per-source limits and stay for 7 days instead of one news day.
@@ -523,8 +523,11 @@ async function pipelineTick(env, force) {
   const known = new Set(news.map(n => n.id));
 
   // 1. refresh the feeds that have waited longest
-  const due = sources.filter(s => force || now - (state.lastFeed[s.id] || 0) > PER_TICK.feedEvery)
-    .sort((a, b) => (state.lastFeed[a.id] || 0) - (state.lastFeed[b.id] || 0)).slice(0, PER_TICK.feeds);
+  // Stock sources come round every 1.5 hours and go first; the rest every 2.5 hours, oldest first.
+  const every = s => s.category === "stock" ? 1.5 * 3600e3 : PER_TICK.feedEvery;
+  const overdue = s => (now - (state.lastFeed[s.id] || 0)) / every(s);
+  const due = sources.filter(s => force || overdue(s) > 1)
+    .sort((a, b) => overdue(b) - overdue(a)).slice(0, PER_TICK.feeds);
   for (const s of due) {
     state.lastFeed[s.id] = now;
     try {
