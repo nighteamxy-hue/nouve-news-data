@@ -664,9 +664,10 @@ async function refreshDigests(env, state, kept, digests, now, log) {
 /* ---- fetching ---- */
 async function getText(url, maxBytes = 250000) {
   const full = { "user-agent": UA, "accept": "text/html,application/xhtml+xml,application/xml,text/xml;q=0.9,*/*;q=0.8", "accept-language": "zh-CN,zh;q=0.9,ko;q=0.8,en;q=0.7" };
-  let r = await fetch(url, { headers: full, redirect: "follow", cf: { cacheTtl: 300 } });
+  // a slow site must not hold up the whole round: give up after 12 seconds
+  let r = await fetch(url, { headers: full, redirect: "follow", cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(12000) });
   // Some sites (hankyung.com) block browser user-agents but accept a plain client.
-  if (r.status === 403 || r.status === 406) r = await fetch(url, { headers: { "user-agent": "curl/8.4.0", "accept": "*/*" }, redirect: "follow", cf: { cacheTtl: 300 } });
+  if (r.status === 403 || r.status === 406) r = await fetch(url, { headers: { "user-agent": "curl/8.4.0", "accept": "*/*" }, redirect: "follow", cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error("http " + r.status);
   const buf = (await r.arrayBuffer()).slice(0, maxBytes);
   const head = new TextDecoder("utf-8", { fatal: false }).decode(buf.slice(0, 4000));
@@ -798,7 +799,8 @@ async function runModel(env, state, messages, maxTokens, jsonMode) {
       if (jsonMode) opts.response_format = { type: "json_object" };
       // These models "think" out loud by default and can spend the whole token budget on it.
       if (cheapModel(model)) opts.chat_template_kwargs = { enable_thinking: false };
-      const r = await env.AI.run(model, opts);
+      // a stuck model call must not hold up the round: move on to the next model after 45 seconds
+      const r = await Promise.race([env.AI.run(model, opts), new Promise((_, no) => setTimeout(() => no(new Error("timeout 45s")), 45000))]);
       let out = typeof r === "string" ? r : (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content ?? "");
       if (out && typeof out === "object") out = JSON.stringify(out); // some models hand back parsed JSON
       if (!out) throw new Error("empty");
