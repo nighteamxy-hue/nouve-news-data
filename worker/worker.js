@@ -447,7 +447,10 @@ const SEOUL = 9 * 3600e3;
 const CAT_NAMES = { stock: "股市", econ: "经济", ai: "AI", tech: "科技", society: "社会", travel: "文旅" };
 // Tried in order; the one that answered last time is tried first.
 // Cheapest good Chinese writer first (Qwen3 ≈ 1/7 the neurons of Llama 70B), then the fallbacks.
-const AI_MODELS = ["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
+// Qwen3-30B was retired by Cloudflare on 2026-11-20 (Dec 14: switched). Gemma 4 and GLM-4.7-Flash cost about
+// 11 neurons per news item with thinking turned off; Llama 70B costs ~6 times that and is the last resort.
+const AI_MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"];
+const cheapModel = m => /gemma-4|glm-4/.test(m || "");
 // dayCap is an AI budget in "Qwen calls" (~25 neurons each; free tier is 10k neurons/day).
 // A call that fell back to Llama 70B costs about 6 Qwen calls. srcCap/catCap keep one topic from flooding the list.
 const PER_TICK = { feeds: 4, items: 6, feedEvery: 2.5 * 3600e3, dayCap: 360, srcCap: 12, catCap: {} };
@@ -499,7 +502,10 @@ async function pipelineTick(env, force) {
   const sources = sourcesAll.filter(s => s.enabled !== false);
   const log = [];
   const seoulDay = new Date(now + SEOUL).toISOString().slice(0, 10);
-  if (state.day !== seoulDay) { state.day = seoulDay; state.dayCount = 0; state.srcMade = {}; state.catMade = {}; }
+  if (state.day !== seoulDay) { state.day = seoulDay; state.srcMade = {}; state.catMade = {}; }
+  // The AI budget follows Cloudflare's free quota, which resets at 00:00 UTC (09:00 Seoul).
+  const utcDay = new Date(now).toISOString().slice(0, 10);
+  if (state.aiDay !== utcDay) { state.aiDay = utcDay; state.dayCount = 0; }
   state.srcMade = state.srcMade || {}; state.catMade = state.catMade || {};
   const cutoff = cutoffMs(now);
   const known = new Set(news.map(n => n.id));
@@ -543,7 +549,7 @@ async function pipelineTick(env, force) {
       // Old evergreen pages are the main junk source: drop before spending AI on them.
       if (published && published < cutoff) { skipped++; old++; continue; }
       const r = await summarize(env, state, q, art.text);
-      state.dayCount += /qwen/.test(state.model || "") ? 1 : 6;
+      state.dayCount += cheapModel(state.model) ? 1 : 6;
       if (!r || r.skip) { skipped++; continue; }
       if (!published && r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) published = Date.parse(r.date + "T12:00:00+09:00") || 0;
       if (published && published < cutoff) { skipped++; old++; continue; }
@@ -640,7 +646,7 @@ async function refreshDigests(env, state, kept, digests, now, log) {
       ? `下面是今天各领域的 ${items.length} 条新闻。挑出最重要的 6 到 8 件事，尽量覆盖不同领域，写成 250 到 450 字的汇总。\n\n${list}`
       : `下面是今天${label}领域的 ${items.length} 条新闻。挑出最重要的最多 6 件事，写成 150 到 350 字的汇总。\n\n${list}`;
     const out = await runModel(env, state, [{ role: "system", content: DIGEST_SYSTEM }, { role: "user", content: ask }], 900);
-    state.dayCount += /qwen/.test(state.model || "") ? 2 : 10;
+    state.dayCount += cheapModel(state.model) ? 2 : 10;
     let text = String(out).replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/[“”"「」『』【】《》*#]/g, "").replace(/\r/g, "")
       .split("\n").map(l => l.trim()).filter(Boolean)
       .map(l => l.replace(/^(?:[•·\-]\s*)?(?:第[一二三四五六七八九十]+|首先|其次|再次|\d+[.、)）])[，,、：:.\s]*/, "• ").replace(/^[•·\-]\s*/, "• "))
@@ -790,15 +796,19 @@ async function runModel(env, state, messages, maxTokens, jsonMode) {
     try {
       const opts = { messages, max_tokens: maxTokens, temperature: 0.2 };
       if (jsonMode) opts.response_format = { type: "json_object" };
-      // Qwen3 "thinks" out loud unless told not to; that would waste the token budget.
-      if (/qwen3/.test(model)) opts.messages = messages.map((m, i) => i === 0 ? { ...m, content: m.content + "\n/no_think" } : m);
+      // These models "think" out loud by default and can spend the whole token budget on it.
+      if (cheapModel(model)) opts.chat_template_kwargs = { enable_thinking: false };
       const r = await env.AI.run(model, opts);
-      let out = typeof r === "string" ? r : (r.response ?? r.result?.response ?? "");
+      let out = typeof r === "string" ? r : (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content ?? "");
       if (out && typeof out === "object") out = JSON.stringify(out); // some models hand back parsed JSON
       if (!out) throw new Error("empty");
       state.model = model;
       return out;
-    } catch (e) { lastErr = e; }
+    } catch (e) {
+      lastErr = e;
+      // keep the reason a model failed (e.g. retired by Cloudflare) visible in /api/pipeline
+      state.modelErr = state.modelErr || {}; state.modelErr[model] = new Date().toISOString().slice(0, 16) + " " + String(e.message || e).slice(0, 160);
+    }
   }
   throw lastErr || new Error("ai_failed");
 }
