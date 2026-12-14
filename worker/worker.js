@@ -489,6 +489,15 @@ const SRC_CAP_STOCK = 20;   // stock sources may give more a day: the user follo
 // They jump the queue, skip the per-source limits and stay for 7 days instead of one news day.
 const AGENDA_RE = /下周|下一周|本周.{0,6}(看点|前瞻|提醒|日程|大事|关注)|大事提醒|前瞻|财经日历|周历|解禁|新股申购|주간\s?(증시|일정|전망|이슈)|다음\s?주|이번\s?주\s?(증시|일정)|week ahead|economic calendar|earnings calendar/i;
 const isAgenda = n => n.kind === "agenda";
+// The 关注 zone (Dec 14): companies the user follows closely. Their news jumps the queue, skips the
+// per-source limits, is never dropped as low-value, and is tagged so the page can gather it in one place.
+const FOCUS = [
+  { id: "skhynix", name: "SK海力士", re: /SK\s?하이닉스|하이닉스|SK\s?hynix|海力士/i },
+  { id: "nvidia", name: "英伟达", re: /엔비디아|nvidia|\bNVDA\b|英伟达|輝達|黄仁勋|젠슨\s?황|jensen huang/i },
+  { id: "spacex", name: "SpaceX", re: /spacex|스페이스\s?x|스페이스엑스|太空探索技术公司|星链|starlink|스타링크|星舰|starship/i },
+];
+const focusIds = text => FOCUS.filter(f => f.re.test(text || "")).map(f => f.id);
+const isFocus = n => (n.focus || []).length > 0;
 const AGENDA_KEEP = 7 * 86400e3;
 // What the list may hold at once, so one busy source or topic can't crowd out the rest.
 const KEEP = { perSource: 15, perSourceStock: 25, perCat: {} };
@@ -566,7 +575,7 @@ async function pipelineTick(env, force) {
   let made = 0, skipped = 0, dup = 0, old = 0, undated = 0;
   // Pick fairly: sources that have produced least today first, newest items first; skip sources/topics at their cap.
   const full = q => (state.srcMade[q.sourceId] || 0) >= (q.cat === "stock" ? SRC_CAP_STOCK : PER_TICK.srcCap) || (state.catMade[q.cat] || 0) >= (PER_TICK.catCap[q.cat] || 1e9);
-  const ag = q => AGENDA_RE.test(q.title || "");
+  const ag = q => AGENDA_RE.test(q.title || "") || focusIds(q.title + " " + (q.desc || "")).length > 0;
   const order = queue.filter(q => ag(q) || !full(q)).sort((a, b) => (ag(b) - ag(a)) || (state.srcMade[a.sourceId] || 0) - (state.srcMade[b.sourceId] || 0) || (b.date || b.at || 0) - (a.date || a.at || 0));
   const picked = [], perSrc = {};
   for (const q of order) { if (picked.length >= PER_TICK.items) break; if (!ag(q) && (perSrc[q.sourceId] || 0) >= 2) continue; perSrc[q.sourceId] = (perSrc[q.sourceId] || 0) + 1; picked.push(q); }
@@ -595,10 +604,11 @@ async function pipelineTick(env, force) {
       if (older) { const i = news.indexOf(older); if (i >= 0) news.splice(i, 1); log.push("后续更新替换：" + older.title); }
       else if (isDuplicate(r, news)) { dup++; continue; }
       const cat = CAT_NAMES[r.category] ? r.category : (CAT_NAMES[q.cat] ? q.cat : "tech");
-      news.push({ id: q.id, ...(r.kind === "agenda" ? { kind: "agenda" } : {}), title: r.title, summary: r.summary, detail: r.detail || "", category: cat, region: q.region, sourceId: q.sourceId, sourceName: q.sourceName, url: q.link,
+      const focus = focusIds([r.title, r.summary, r.detail, q.title].join(" "));
+      news.push({ id: q.id, ...(r.kind === "agenda" ? { kind: "agenda" } : {}), ...(focus.length ? { focus } : {}), title: r.title, summary: r.summary, detail: r.detail || "", category: cat, region: q.region, sourceId: q.sourceId, sourceName: q.sourceName, url: q.link,
         publishedAt: new Date(published || now).toISOString(), fetchedAt: new Date(now).toISOString() });
       known.add(q.id); made++;
-      if (r.kind !== "agenda") { state.srcMade[q.sourceId] = (state.srcMade[q.sourceId] || 0) + 1; state.catMade[cat] = (state.catMade[cat] || 0) + 1; }
+      if (r.kind !== "agenda" && !focus.length) { state.srcMade[q.sourceId] = (state.srcMade[q.sourceId] || 0) + 1; state.catMade[cat] = (state.catMade[cat] || 0) + 1; }
       else log.push("日程提醒：" + r.title);
     } catch (e) { log.push(`${q.sourceName}：总结失败 ${String(e.message || e).slice(0, 60)}`); }
   }
@@ -628,7 +638,7 @@ async function pipelineTick(env, force) {
   kept.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   { const bySrc = {}, byCat = {};
     kept = kept.filter(n => {
-      if (n.sourceId === "market" || isAgenda(n)) return true;
+      if (n.sourceId === "market" || isAgenda(n) || isFocus(n)) return true;
       bySrc[n.sourceId] = (bySrc[n.sourceId] || 0) + 1; byCat[n.category] = (byCat[n.category] || 0) + 1;
       return bySrc[n.sourceId] <= (n.category === "stock" ? KEEP.perSourceStock : KEEP.perSource) && byCat[n.category] <= (KEEP.perCat[n.category] || 1e9);
     }); }
@@ -673,6 +683,7 @@ async function refreshDigests(env, state, kept, digests, now, log) {
   const pool = kept.filter(n => n.sourceId !== "market");
   const groups = { all: pool };
   for (const c of Object.keys(CAT_NAMES)) groups[c] = pool.filter(n => n.category === c);
+  groups.watch = pool.filter(isFocus);
   let changed = false;
   for (const c of Object.keys(digests)) if (!groups[c] || groups[c].length < 2) { delete digests[c]; changed = true; }
   const due = Object.keys(groups).filter(c => {
@@ -686,9 +697,11 @@ async function refreshDigests(env, state, kept, digests, now, log) {
   for (const c of due) {
     if (state.dayCount >= PER_TICK.dayCap) break;
     const items = groups[c].slice(0, c === "all" ? 50 : DIGEST.maxItems);
-    const label = c === "all" ? "全部" : CAT_NAMES[c];
+    const label = c === "all" ? "全部" : c === "watch" ? "重点关注" : CAT_NAMES[c];
     const list = items.map((n, i) => `${i + 1}. ${c === "all" ? "【" + (CAT_NAMES[n.category] || "综合") + "】" : ""}${n.title}：${n.summary}`).join("\n");
-    const ask = c === "all"
+    const ask = c === "watch"
+      ? `下面是今天关于 SK海力士、英伟达、SpaceX 的 ${items.length} 条新闻。按公司分开讲，每家挑最重要的一到三件事，写成 150 到 400 字的汇总；某家没有新闻就不提。\n\n${list}`
+      : c === "all"
       ? `下面是今天各领域的 ${items.length} 条新闻。挑出最重要的 6 到 8 件事，尽量覆盖不同领域，写成 250 到 450 字的汇总。\n\n${list}`
       : `下面是今天${label}领域的 ${items.length} 条新闻。挑出最重要的最多 6 件事，写成 150 到 350 字的汇总。\n\n${list}`;
     const out = await runModel(env, state, [{ role: "system", content: DIGEST_SYSTEM }, { role: "user", content: ask }], 900);
@@ -885,7 +898,7 @@ ${recent.length ? `
 ${recent.map((t, i) => `${i + 1}. ${t}`).join("\n")}
 判断这条新闻和上面哪一条讲的是同一件事，不看写法和语言，只看是不是同一个事件：完全是同一件事、没有新的关键事实，输出 "same_as": 编号；是同一件事的后续进展、有新的关键事实（例如伤亡人数更新、结果公布、金额确定、当事人回应），输出 "update_of": 编号；都不是就两个都输出 null。
 ` : ""}
-${AGENDA_RE.test(q.title || "") ? "提示：这条看起来是日程或前瞻类新闻，请按日程类的写法，逐项列出，不要漏项。\n" : ""}输出格式：{"skip": false, "same_as": null, "update_of": null, "kind": "news 或 agenda", "category": "...", "title": "...", "summary": "...", "detail": "...", "date": "YYYY-MM-DD 或 null"}`;
+${AGENDA_RE.test(q.title || "") ? "提示：这条看起来是日程或前瞻类新闻，请按日程类的写法，逐项列出，不要漏项。\n" : ""}${focusIds(q.title + " " + (q.desc || "")).length ? `提示：这条和读者重点关注的公司有关（${FOCUS.filter(f => f.re.test(q.title + " " + (q.desc || ""))).map(f => f.name).join("、")}），不要因为信息量小而 skip，公司名照写 SK海力士、英伟达、SpaceX。\n` : ""}输出格式：{"skip": false, "same_as": null, "update_of": null, "kind": "news 或 agenda", "category": "...", "title": "...", "summary": "...", "detail": "...", "date": "YYYY-MM-DD 或 null"}`;
   const msgs = [{ role: "system", content: SYSTEM }, { role: "user", content: user }];
   const room = AGENDA_RE.test(q.title || "") ? 1800 : 1500;
   let out = await runModel(env, state, msgs, Math.max(room, 1500));

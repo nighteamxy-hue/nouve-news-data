@@ -304,5 +304,41 @@
     "category": "stock",
     "enabled": true,
     "builtin": true
+  },
+  {
+    "id": "us-nvidia-news",
+    "name": "英伟达官方新闻",
+    "url": "https://nvidianews.nvidia.com/releases.xml",
+    "region": "us",
+    "category": "tech",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "kr-skhynix-news",
+    "name": "SK海力士新闻室",
+    "url": "https://news.skhynix.co.kr/feed/",
+    "region": "kr",
+    "category": "tech",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "us-teslarati-spacex",
+    "name": "Teslarati SpaceX",
+    "url": "https://www.teslarati.com/category/news/spacex/feed/",
+    "region": "us",
+    "category": "tech",
+    "enabled": true,
+    "builtin": true
+  },
+  {
+    "id": "us-spaceflightnow",
+    "name": "Spaceflight Now",
+    "url": "https://spaceflightnow.com/feed/",
+    "region": "us",
+    "category": "tech",
+    "enabled": true,
+    "builtin": true
   }
 ]

@@ -139,6 +139,12 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .digest .dbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:14px;font-weight:600}
 .digest .dbtn.play{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .digest .dbtn svg{width:14px;height:14px}
+.subs{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none}
+.subs::-webkit-scrollbar{display:none}
+.subs .sub{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:14px;font-weight:600}
+.subs .sub span{font-size:12px;color:var(--muted);font-weight:500}
+.subs .sub[aria-pressed="true"]{background:var(--c-watch);border-color:transparent;color:#fff}
+.subs .sub[aria-pressed="true"] span{color:rgba(255,255,255,.85)}
 .heard{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:12.5px;color:var(--c-done);font-weight:700}
 .heard::before,.heard::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--c-done) 35%,transparent)}
 .heard button{border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
@@ -271,6 +277,7 @@ section.blk h3{margin:0 0 4px;font-size:16px}
   <nav class="menu" id="menu" aria-label="新闻类目"></nav>
 
   <div class="sec"><h2 id="secTitle">全部</h2><span class="cnt" id="listCount"></span></div>
+  <div class="subs" id="subs" hidden></div>
   <div class="digest" id="digest" hidden></div>
   <div class="list" id="list">
     <div class="empty"><h4>正在加载新闻…</h4>稍等片刻。</div>
@@ -501,12 +508,25 @@ function kwHit(n){
   const hay = ((n.title||"")+" "+(n.summary||"")+" "+(n.detail||"")).toLowerCase();
   return ks.some(k => k && hay.includes(k.toLowerCase()));
 }
-function setFor(k){
+/* 关注 zone (Dec 14): SK海力士, 英伟达, SpaceX. The server tags items (n.focus); the same patterns
+   here also catch items stored before the tagging existed. */
+const FOCUS = [
+  { id: "skhynix", name: "SK海力士", re: /SK\s?하이닉스|하이닉스|SK\s?hynix|海力士/i },
+  { id: "nvidia", name: "英伟达", re: /엔비디아|nvidia|\bNVDA\b|英伟达|輝達|黄仁勋|젠슨\s?황|jensen huang/i },
+  { id: "spacex", name: "SpaceX", re: /spacex|스페이스\s?x|스페이스엑스|太空探索技术公司|星链|starlink|스타링크|星舰|starship/i },
+];
+function focusOf(n){
+  if (n.focus && n.focus.length) return n.focus;
+  const hay = [n.title, n.summary, n.detail].join(" ");
+  return FOCUS.filter(f => f.re.test(hay)).map(f => f.id);
+}
+let watchSub = lsGet("nr.watchSub") || "all";
+function setFor(k, sub){
   if (k === "mine") return news.filter(n => prefs.categories.includes(catOf(n)));
-  if (k === "watch") return news.filter(kwHit);
+  if (k === "watch") { const s = sub || "all"; return news.filter(n => { const f = focusOf(n); return s === "all" ? f.length > 0 : f.includes(s); }); }
   return news.filter(n => catOf(n) === k);
 }
-const visible = () => ordered(setFor(tab));
+const visible = () => ordered(setFor(tab, watchSub));
 /* 连播: start from what hasn't been heard; once everything is heard, play the whole list again. */
 function playUnheard(){
   const v = visible(), fresh = v.filter(n => !isPlayed(n));
@@ -514,7 +534,7 @@ function playUnheard(){
   if (!fresh.length) toast("这里的新闻都听过了，从头再播一遍");
   player.playList(fresh.length ? fresh : v, null, true);
 }
-const tabLabel = k => k === "mine" ? "全部" : k === "watch" ? "★ 关注" : CAT[k];
+const tabLabel = k => k === "mine" ? "全部" : k === "watch" ? "关注" : CAT[k];
 function highlight(text){
   let h = esc(text);
   for (const k of (prefs.keywords||[])) {
@@ -525,11 +545,22 @@ function highlight(text){
   return h;
 }
 
+function renderSubs(){
+  const el = $("subs");
+  if (tab !== "watch" || !loaded) { el.hidden = true; return; }
+  el.hidden = false;
+  const opts = [["all", "全部"], ...FOCUS.map(f => [f.id, f.name])];
+  el.innerHTML = opts.map(([id, name]) => `<button type="button" class="sub press" data-sub="${id}" aria-pressed="${watchSub === id}">${esc(name)}<span>${setFor("watch", id).length}</span></button>`).join("");
+}
+$("subs").addEventListener("click", e => {
+  const b = e.target.closest("[data-sub]"); if (!b) return;
+  watchSub = b.dataset.sub; lsSet("nr.watchSub", watchSub); renderList(false);
+});
 function renderMenu(){
   // "综合" stays inside 全部 only, so the grid is always a clean 4×2
   const cats = Object.keys(CAT).filter(k => k !== "general" && prefs.categories.includes(k));
-  if (tab !== "mine" && !cats.includes(tab)) tab = "mine";
-  const items = ["mine", ...cats];   // 关注 tile removed at the user's request
+  if (tab !== "mine" && tab !== "watch" && !cats.includes(tab)) tab = "mine";
+  const items = ["mine", "watch", ...cats];   // 关注 = SK海力士 / 英伟达 / SpaceX zone
   $("menu").innerHTML = items.map(k => {
     const c = k === "mine" ? "var(--accent)" : k === "watch" ? "var(--c-watch)" : catColor(k);
     return `<button class="mi" style="--c:${c}" data-tab="${k}" aria-pressed="${tab===k}">
@@ -543,7 +574,7 @@ function cardText(n){
   return `<p class="sum">${highlight(n.summary || "")}</p>${show.length ? `<ul class="pts">${show.map(t => `<li>${highlight(t)}</li>`).join("")}</ul>` : ""}${pts.length > show.length ? `<div class="more">还有 ${pts.length - show.length} 条要点 ›</div>` : ""}`;
 }
 function renderList(animate){
-  renderMenu(); renderDigest();
+  renderMenu(); renderSubs(); renderDigest();
   const v = visible();
   const mixed = tab === "mine" || tab === "watch";
   $("secTitle").textContent = tabLabel(tab);
@@ -556,7 +587,7 @@ function renderList(animate){
   if (loadError) { L.innerHTML = `<div class="empty"><h4>新闻没加载出来</h4>检查一下网络，稍后再打开。</div>`; return; }
   if (!news.length) { L.innerHTML = `<div class="empty"><h4>还没有新闻</h4>第一次自动更新后这里就有内容了。</div>`; return; }
   if (!v.length) {
-    const msg = tab==="watch" ? ((prefs.keywords||[]).length ? "最近的新闻里还没出现你的关注词。" : "在右上角设置里添加关注词。") : tab==="mine" ? "在右上角设置里勾选想听的类目。" : "这个类目暂时没有新消息。";
+    const msg = tab==="watch" ? "最近还没有这家公司的新闻，新消息一到会自动出现在这里。" : tab==="mine" ? "在右上角设置里勾选想听的类目。" : "这个类目暂时没有新消息。";
     L.innerHTML = `<div class="empty"><h4>这里还没有新闻</h4>${msg}</div>`; return;
   }
   const cur = player.current(); const playing = player.isPlaying();
@@ -572,7 +603,7 @@ function renderList(animate){
       </div>
       <h3>${highlight(n.title)}</h3>
       ${prefs.listView !== "title" ? cardText(n) : ""}
-      ${(n.detail || kwHit(n) || isPlayed(n) || isAgenda(n)) ? `<div class="tags">${isAgenda(n) ? '<span class="tag cal">📅 本周日程</span>' : ""}${isPlayed(n) ? '<span class="tag done">✓ 已听</span>' : ""}${n.detail ? '<span class="tag ai">AI 总结</span>' : ""}${kwHit(n) ? '<span class="tag star">★ 关注</span>' : ""}</div>` : ""}
+      ${(n.detail || focusOf(n).length || isPlayed(n) || isAgenda(n)) ? `<div class="tags">${isAgenda(n) ? '<span class="tag cal">📅 本周日程</span>' : ""}${isPlayed(n) ? '<span class="tag done">✓ 已听</span>' : ""}${n.detail ? '<span class="tag ai">AI 总结</span>' : ""}${focusOf(n).map(id => `<span class="tag star">★ ${esc((FOCUS.find(f => f.id === id) || {}).name || "")}</span>`).join("")}</div>` : ""}
     </button>`).join("");
   if (animate && !reduced) { void L.offsetWidth; L.classList.add("anim"); }
 }
@@ -586,7 +617,7 @@ function renderDigest(){
   el.classList.toggle("open", digestOpen);
   const cur = player.current(), on = cur && cur.id === d.id && player.isPlaying();
   const paras = detailHtml(d.summary);   // "• " lines become a bullet list
-  el.innerHTML = `<div class="dh"><b>${esc(tab === "mine" ? "今日要闻汇总" : CAT[tab] + " 汇总")}</b><span>根据 ${d.count || 0} 条新闻</span><span class="sp"></span><span class="mono">${ago(d.publishedAt)}</span></div>
+  el.innerHTML = `<div class="dh"><b>${esc(tab === "mine" ? "今日要闻汇总" : tab === "watch" ? "关注 汇总" : CAT[tab] + " 汇总")}</b><span>根据 ${d.count || 0} 条新闻</span><span class="sp"></span><span class="mono">${ago(d.publishedAt)}</span></div>
     <div class="dtext" data-dg="toggle">${paras}</div>
     <div class="dacts"><button type="button" class="dbtn play press" data-dg="play">${on ? ICON_PAUSE + "暂停" : ICON_PLAY + "听汇总"}</button><button type="button" class="dbtn press" data-dg="toggle">${digestOpen ? "收起" : "展开全文"}</button></div>`;
 }
