@@ -581,10 +581,11 @@ async function pipelineTick(env, force) {
   // An item whose publish time equals its fetch time had no real date (older code stored those); drop it.
   // One-time clean-out (Oct 24, at the user's request): drop everything before this morning's 08:00.
   const purgeBefore = state.purge === "p1" ? 0 : Date.parse("2026-10-23T23:00:00Z"); state.purge = "p1";
+  let purged = 0;
   // One-time (Dec 14): the Gansu earthquake was stored three times before AI dedup existed; keep only the newest.
   if (state.purge2 !== 1) {
     const quake = news.filter(n => /地震/.test(n.title) && /会宁|白银|甘肃/.test(n.title)).sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt));
-    for (const n of quake.slice(1)) news.splice(news.indexOf(n), 1);
+    for (const n of quake.slice(1)) { news.splice(news.indexOf(n), 1); purged++; }
     state.purge2 = 1;
   }
   const liveSrc = new Set(sources.map(s => s.id));
@@ -611,7 +612,7 @@ async function pipelineTick(env, force) {
   state.log = [{ at: new Date(now).toISOString(), made, skipped, dup, removed, queue: queue.length, notes: log.slice(0, 10) }, ...(state.log || [])].slice(0, 30);
 
   // Write only what changed (free plan: 1,000 KV writes a day; voice clips need most of them).
-  const newsChanged = made > 0 || removed > 0 || kept.length !== news.length;
+  const newsChanged = made > 0 || removed > 0 || purged > 0 || kept.length !== news.length;
   const busy = due.length || batch.length || newsChanged || digestsChanged;
   const writes = [];
   if (busy) writes.push(env.NEWS_KV.put(PIPE_KEY, JSON.stringify({ state, queue, seen })));
