@@ -45,14 +45,20 @@ export default {
         return new Response(r.body, { headers: { "content-type": type, "cache-control": `public, max-age=${Math.min(ttl, 300)}` } });
       }
       if (request.method === "GET" && p === "/api/news") {
-        const [news, meta, sources, digests] = await Promise.all([loadNews(env), loadMeta(env), loadSources(env), loadDigests(env)]);
+        const [news, meta, sources, digests, voiceDown] = await Promise.all([loadNews(env), loadMeta(env), loadSources(env), loadDigests(env), env.NEWS_KV.get(VOICE_DOWN_KEY)]);
         const newsText = JSON.stringify(news);
-        if (env.AI) ctx.waitUntil(pregen(env, 12).catch(() => {}));   // someone is listening: get the next clips ready
-        const body = `{"news":${newsText},"digests":${JSON.stringify(digests)},"sources":${JSON.stringify(sources)},"meta":${JSON.stringify({ ...meta, voice: !!env.AI })}}`;
+        if (env.AI && !voiceDown) ctx.waitUntil(pregen(env, 12).catch(() => {}));   // someone is listening: get the next clips ready
+        const body = `{"news":${newsText},"digests":${JSON.stringify(digests)},"sources":${JSON.stringify(sources)},"meta":${JSON.stringify({ ...meta, voice: !!env.AI && !voiceDown })}}`;
         return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       }
-      if (request.method === "GET" && p === "/api/audio") return audio(request, env, ctx, url);
-      if (request.method === "GET" && p === "/api/stream") return stream(request, env, ctx, url);
+      if (request.method === "GET" && (p === "/api/audio" || p === "/api/stream")) {
+        try { return await (p === "/api/audio" ? audio : stream)(request, env, ctx, url); }
+        catch (e) {
+          // the voice service is down: tell the phone plainly so it reads with its own voice at once
+          if (/tts_failed/.test(String(e && e.message))) { await markVoiceDown(env); return json({ error: "voice_unavailable" }, 503); }
+          throw e;
+        }
+      }
       if (request.method === "GET" && p === "/api/voicecheck") {
         // Is the Azure voice set up and answering? (never returns the key)
         if (!useAzure(env)) return json({ azure: false, voice: "MeloTTS" });
@@ -142,6 +148,12 @@ async function audio(request, env, ctx, url) {
   return wav(encodeWav(parts, core.rate), request);
 }
 const coreKey = (id, mode) => `a:${AUDIO_VERSION}:${id}:${mode}`;
+// Set for 20 minutes whenever speech can't be made (e.g. the Azure subscription is disabled).
+const VOICE_DOWN_KEY = "voice_down";
+const markVoiceDown = env => env.NEWS_KV.put(VOICE_DOWN_KEY, new Date().toISOString(), { expirationTtl: 1200 }).catch(() => {});
+// Azure's free tier gives 500,000 characters a month. Speaking every item ahead of time would pass that,
+// so ahead-of-time speech stops at this many characters per Seoul day; tapped items are always spoken.
+const PREGEN_CHARS_PER_DAY = 14000;
 async function cachedClip(env, ctx, key, segs, ttl) {
   const hit = await env.NEWS_KV.get(key, "arrayBuffer");
   return hit ? decodeWav(hit) : makeClip(env, ctx, key, segs, ttl);
@@ -171,7 +183,11 @@ async function pregen(env, budget) {
   const since = Date.now() - 48 * 3600e3;
   const fresh = news.filter(n => !(Date.parse(n.publishedAt) < since));
   // Which clips exist already: one list call instead of a "done" record that cost a KV write each run.
+  if (await env.NEWS_KV.get(VOICE_DOWN_KEY)) return { made: 0, calls: 0, down: true };
   const have = await clipLengths(env);
+  const day = new Date(Date.now() + SEOUL).toISOString().slice(0, 10);
+  const used = (await env.NEWS_KV.get("pregen_chars", "json")) || {};
+  let chars = used.day === day ? used.chars : 0, spent = 0;
   let calls = 0, made = 0;
   // Only the short version is made ahead of time: the detailed one is rarely played and
   // its long clips would eat the free KV limits (1,000 writes a day, 1 GB storage).
@@ -179,14 +195,16 @@ async function pregen(env, budget) {
     const key = coreKey(n.id, "brief");
     if (have.has(key)) continue;
     const segs = speechSegments(n, "brief", env);
-    if (calls + segs.length > budget) break;
+    const len = segs.reduce((a, g) => a + g.text.length + (g.body || "").length, 0);
+    if (calls + segs.length > budget || chars + spent + len > PREGEN_CHARS_PER_DAY) break;
     calls += segs.length;
     try {
       // the list can lag a minute behind, so check the clip itself before making it
-      if (!(await env.NEWS_KV.get(key, "arrayBuffer"))) { await makeClip(env, null, key, segs); made++; }
-    } catch {}
+      if (!(await env.NEWS_KV.get(key, "arrayBuffer"))) { await makeClip(env, null, key, segs); made++; spent += len; }
+    } catch (e) { if (/tts_failed/.test(String(e && e.message))) { await markVoiceDown(env); break; } }
   }
-  return { made, calls };
+  if (spent) await env.NEWS_KV.put("pregen_chars", JSON.stringify({ day, chars: chars + spent }));
+  return { made, calls, chars: chars + spent };
 }
 
 /* Title and body pieces, each with the pause (ms) that follows it.

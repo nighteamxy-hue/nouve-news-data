@@ -905,12 +905,15 @@ const player = (() => {
     // in the background the phone voice can't run, so skip to the next clip instead
     if (document.visibilityState === "hidden") { playIdx(idx + 1, true, true); return; }
     loading = false;
-    toast("这条 AI 语音没加载出来，改用手机朗读");
+    // stop trying the AI voice for the rest of this visit, and say so once
+    if (audioOK) toast("AI 语音暂时不可用，先用手机朗读");
+    audioOK = false;
     speakWithPhone(n, idx > 0);
   });
   const api = {
     current, ui, isPlaying: () => playing, queueTab: () => queueTab,
     playList(list, startId, withIntro){
+      if (meta.voice === false && !window.__voiceNote) { window.__voiceNote = true; toast("AI 语音暂时不可用，先用手机朗读"); }
       queue = list.slice(); queueTab = tab;
       const i = startId ? Math.max(0, queue.findIndex(n => n.id===startId)) : 0;
       introN = 0; intro = "";
