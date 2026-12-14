@@ -60,6 +60,18 @@ export default {
         catch (e) { return json({ azure: true, ok: false, error: String(e && e.message || e).slice(0, 80) }); }
       }
       if (request.method === "GET" && p === "/api/sources") return json(await loadSources(env));
+      // Try-read the candidate sources listed in data/candidates.json (fixed list, not arbitrary URLs).
+      if (request.method === "GET" && p === "/api/probe") {
+        const cands = await ghJSON("data/candidates.json", []);
+        const res = await Promise.all(cands.slice(0, 12).map(async c => {
+          try {
+            const items = await fetchFeed(c);
+            const dated = items.filter(i => i.date).sort((a, b) => b.date - a.date);
+            return { id: c.id, name: c.name, ok: items.length > 0, count: items.length, newest: dated[0] ? new Date(dated[0].date).toISOString().slice(0, 16) : null, titles: items.slice(0, 4).map(i => i.title) };
+          } catch (e) { return { id: c.id, name: c.name, ok: false, error: String(e.message || e).slice(0, 80) }; }
+        }));
+        return json(res);
+      }
       if (request.method === "GET" && p === "/api/pipeline") {
         // ?run=1 forces one tick now (for checking); plain GET shows the state
         if (url.searchParams.get("run") === "1") return json(await pipelineTick(env, url.searchParams.get("force") === "1"));

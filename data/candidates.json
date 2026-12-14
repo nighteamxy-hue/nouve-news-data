@@ -1,0 +1,86 @@
+[
+  {
+    "id": "kr-edaily-stock",
+    "name": "이데일리 증권",
+    "url": "https://rss.edaily.co.kr/stock_news.xml",
+    "region": "kr",
+    "category": "stock"
+  },
+  {
+    "id": "kr-mt-stock",
+    "name": "머니투데이 증권",
+    "url": "https://rss.mt.co.kr/mt_news_stock.xml",
+    "region": "kr",
+    "category": "stock"
+  },
+  {
+    "id": "kr-sedaily-stock",
+    "name": "서울경제 증권",
+    "url": "https://www.sedaily.com/rss/Stock",
+    "region": "kr",
+    "category": "stock"
+  },
+  {
+    "id": "kr-einfomax",
+    "name": "연합인포맥스",
+    "url": "https://news.einfomax.co.kr/rss/allArticle.xml",
+    "region": "kr",
+    "category": "stock"
+  },
+  {
+    "id": "us-cnbc-earnings",
+    "name": "CNBC 财报",
+    "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html",
+    "region": "us",
+    "category": "stock"
+  },
+  {
+    "id": "us-nasdaq-markets",
+    "name": "Nasdaq 市场",
+    "url": "https://www.nasdaq.com/feed/rssoutbound?category=Markets",
+    "region": "us",
+    "category": "stock"
+  },
+  {
+    "id": "us-investing",
+    "name": "Investing.com",
+    "url": "https://www.investing.com/rss/news_25.rss",
+    "region": "us",
+    "category": "stock"
+  },
+  {
+    "id": "cn-sina-usstock",
+    "name": "新浪财经 美股",
+    "url": "https://finance.sina.com.cn/stock/usstock/",
+    "region": "cn",
+    "category": "stock"
+  },
+  {
+    "id": "us-seekingalpha",
+    "name": "Seeking Alpha",
+    "url": "https://seekingalpha.com/market_currents.xml",
+    "region": "us",
+    "category": "stock"
+  },
+  {
+    "id": "cn-sina-stock",
+    "name": "新浪财经 股市",
+    "url": "https://finance.sina.com.cn/stock/",
+    "region": "cn",
+    "category": "stock"
+  },
+  {
+    "id": "cn-yicai",
+    "name": "第一财经",
+    "url": "https://www.yicai.com/news/",
+    "region": "cn",
+    "category": "stock"
+  },
+  {
+    "id": "cn-stcn",
+    "name": "证券时报",
+    "url": "https://www.stcn.com/article/list/yw.html",
+    "region": "cn",
+    "category": "stock"
+  }
+]
