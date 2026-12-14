@@ -1,86 +1,79 @@
 [
   {
-    "id": "kr-edaily-stock",
-    "name": "이데일리 증권",
-    "url": "https://rss.edaily.co.kr/stock_news.xml",
+    "id": "us-nvidia-news",
+    "name": "英伟达官方新闻",
+    "url": "https://nvidianews.nvidia.com/releases.xml",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "us-nvidia-blog",
+    "name": "英伟达博客",
+    "url": "https://blogs.nvidia.com/feed/",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "kr-skhynix-news",
+    "name": "SK海力士新闻室",
+    "url": "https://news.skhynix.co.kr/feed/",
+    "region": "kr",
+    "category": "tech"
+  },
+  {
+    "id": "us-skhynix-news",
+    "name": "SK hynix Newsroom",
+    "url": "https://news.skhynix.com/feed/",
+    "region": "kr",
+    "category": "tech"
+  },
+  {
+    "id": "us-teslarati-spacex",
+    "name": "Teslarati SpaceX",
+    "url": "https://www.teslarati.com/category/news/spacex/feed/",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "us-spaceflightnow",
+    "name": "Spaceflight Now",
+    "url": "https://spaceflightnow.com/feed/",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "us-spacenews",
+    "name": "SpaceNews",
+    "url": "https://spacenews.com/feed/",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "us-space-com",
+    "name": "Space.com",
+    "url": "https://www.space.com/feeds/all",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "gn-spacex",
+    "name": "Google 新闻 SpaceX",
+    "url": "https://news.google.com/rss/search?q=SpaceX&hl=en-US&gl=US&ceid=US:en",
+    "region": "us",
+    "category": "tech"
+  },
+  {
+    "id": "gn-skhynix",
+    "name": "Google 新闻 SK하이닉스",
+    "url": "https://news.google.com/rss/search?q=SK%ED%95%98%EC%9D%B4%EB%8B%89%EC%8A%A4&hl=ko&gl=KR&ceid=KR:ko",
     "region": "kr",
     "category": "stock"
   },
   {
-    "id": "kr-mt-stock",
-    "name": "머니투데이 증권",
-    "url": "https://rss.mt.co.kr/mt_news_stock.xml",
-    "region": "kr",
-    "category": "stock"
-  },
-  {
-    "id": "kr-sedaily-stock",
-    "name": "서울경제 증권",
-    "url": "https://www.sedaily.com/rss/Stock",
-    "region": "kr",
-    "category": "stock"
-  },
-  {
-    "id": "kr-einfomax",
-    "name": "연합인포맥스",
-    "url": "https://news.einfomax.co.kr/rss/allArticle.xml",
-    "region": "kr",
-    "category": "stock"
-  },
-  {
-    "id": "us-cnbc-earnings",
-    "name": "CNBC 财报",
-    "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html",
-    "region": "us",
-    "category": "stock"
-  },
-  {
-    "id": "us-nasdaq-markets",
-    "name": "Nasdaq 市场",
-    "url": "https://www.nasdaq.com/feed/rssoutbound?category=Markets",
-    "region": "us",
-    "category": "stock"
-  },
-  {
-    "id": "us-investing",
-    "name": "Investing.com",
-    "url": "https://www.investing.com/rss/news_25.rss",
-    "region": "us",
-    "category": "stock"
-  },
-  {
-    "id": "cn-sina-usstock",
-    "name": "新浪财经 美股",
-    "url": "https://finance.sina.com.cn/stock/usstock/",
+    "id": "gn-nvidia-zh",
+    "name": "Google 新闻 英伟达",
+    "url": "https://news.google.com/rss/search?q=%E8%8B%B1%E4%BC%9F%E8%BE%BE&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     "region": "cn",
-    "category": "stock"
-  },
-  {
-    "id": "us-seekingalpha",
-    "name": "Seeking Alpha",
-    "url": "https://seekingalpha.com/market_currents.xml",
-    "region": "us",
-    "category": "stock"
-  },
-  {
-    "id": "cn-sina-stock",
-    "name": "新浪财经 股市",
-    "url": "https://finance.sina.com.cn/stock/",
-    "region": "cn",
-    "category": "stock"
-  },
-  {
-    "id": "cn-yicai",
-    "name": "第一财经",
-    "url": "https://www.yicai.com/news/",
-    "region": "cn",
-    "category": "stock"
-  },
-  {
-    "id": "cn-stcn",
-    "name": "证券时报",
-    "url": "https://www.stcn.com/article/list/yw.html",
-    "region": "cn",
-    "category": "stock"
+    "category": "tech"
   }
 ]
